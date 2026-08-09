@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZZZ Custom Roleplay Hub</title>
+    <!-- Tailwind CSS for clean layout and responsiveness -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --zzz-orange: #FF5500;
+            --zzz-bg: #121315;
+            --zzz-box: #1A1C1F;
+        }
+        body {
+            background-color: var(--zzz-bg);
+            color: #E2E8F0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+        /* Hidden scrollbars but scroll functional */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="flex flex-col h-screen overflow-hidden">
+
+    <!-- Header Navigation -->
+    <header class="bg-black/40 border-b border-white/10 px-4 py-3 flex justify-between items-center z-10 shrink-0">
+        <div class="flex items-center space-x-2">
+            <span class="w-3 h-3 bg-[#FF5500] rounded-full animate-pulse"></span>
+            <span class="text-xs font-bold uppercase tracking-wider text-white">Gemini Link Established</span>
+        </div>
+        <div class="flex space-x-2">
+            <button onclick="openModal('settingsModal')" class="text-[10px] bg-white/5 border border-white/10 px-2.5 py-1 rounded text-white/70 hover:bg-white/10 font-semibold uppercase tracking-wider">
+                API Key
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Mobile Stack (Video top, Chat & Controls bottom) -->
+    <main class="flex-1 flex flex-col md:flex-row overflow-hidden relative">
+
+        <!-- Top Half: Video Feed & UI Overlays -->
+        <div class="h-[40vh] md:h-full w-full md:w-1/2 bg-black flex flex-col justify-center items-center relative border-b md:border-b-0 md:border-r border-white/10 shrink-0">
+            <!-- Overlay Label -->
+            <div class="absolute top-2 left-2 bg-black/60 px-2 py-0.5 rounded text-[8px] text-white/50 uppercase tracking-widest z-10 font-bold">
+                Visual HUD
+            </div>
+            
+            <!-- Video Player -->
+            <video id="charVideo" class="w-full h-full object-cover" autoplay loop muted playsinline>
+                <source id="videoSource" src="assets/wise_idle.mp4" type="video/mp4">
+            </video>
+            
+            <!-- Overlay Character Status Badge -->
+            <div class="absolute bottom-3 left-3 bg-black/80 border-l-4 border-[#FF5500] px-3 py-1 rounded z-10 shadow-lg">
+                <div class="text-[8px] text-[#FF5500] uppercase tracking-widest font-bold">Active Speaker</div>
+                <div id="charNameBadge" class="text-xs font-bold text-white">Wise</div>
+            </div>
+        </div>
+
+        <!-- Bottom Half: Chat, Selector Panels, and Inputs -->
+        <div class="flex-1 md:w-1/2 flex flex-col justify-between overflow-hidden bg-[#1A1C1F]">
+            
+            <!-- Dialogue History -->
+            <div id="chatHistory" class="flex-1 overflow-y-auto p-4 space-y-4 no-scrollbar">
+                <div class="bg-white/5 border border-white/5 p-3 rounded-lg text-[11px] text-white/60">
+                    Neural link online. Customize your characters, set your personal roleplay persona, and begin.
+                </div>
+            </div>
+
+            <!-- Interface Controller Panel -->
+            <div class="bg-black/20 border-t border-white/5 p-3 space-y-3 shrink-0">
+                
+                <!-- Character Picker & Builder Row -->
+                <div>
+                    <div class="flex justify-between items-center mb-1.5">
+                        <span class="text-[9px] text-white/40 uppercase tracking-wider">Target Character:</span>
+                        <button onclick="openModal('charModal')" class="text-[9px] text-[#FF5500] hover:underline font-bold uppercase tracking-wider">+ Create Character</button>
+                    </div>
+                    <div id="characterSelector" class="flex space-x-1.5 overflow-x-auto pb-1 no-scrollbar">
+                        <!-- Dynamically populated buttons -->
+                    </div>
+                </div>
+
+                <!-- Persona Picker & Builder Row -->
+                <div>
+                    <div class="flex justify-between items-center mb-1.5">
+                        <span class="text-[9px] text-white/40 uppercase tracking-wider">Your Persona:</span>
+                        <button onclick="openModal('personaModal')" class="text-[9px] text-[#FF5500] hover:underline font-bold uppercase tracking-wider">+ Create Persona</button>
+                    </div>
+                    <div id="personaSelector" class="flex space-x-1.5 overflow-x-auto pb-1 no-scrollbar">
+                        <!-- Dynamically populated buttons -->
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- User Text Entry -->
+            <div class="p-3 bg-black/40 border-t border-white/10 flex items-center space-x-2 shrink-0">
+                <input type="text" id="userInput" placeholder="Compose narrative text..." class="flex-1 bg-[#121315] border border-white/10 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-[#FF5500] text-white">
+                <button id="sendBtn" class="bg-[#FF5500] hover:bg-[#E04A00] text-white font-bold px-4 py-2 rounded-lg text-xs transition-colors shrink-0">
+                    Send
+                </button>
+                <button id="aiBtn" class="bg-white/10 hover:bg-white/15 text-white/90 font-bold px-3 py-2 rounded-lg text-xs transition-colors shrink-0">
+                    AI Reply
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal 1: Create Character -->
+    <div id="charModal" class="hidden fixed inset-0 bg-black/85 flex items-center justify-center p-4 z-50">
+        <div class="bg-[#1A1C1F] border border-white/10 rounded-xl max-w-sm w-full p-5 space-y-3.5 shadow-2xl">
+            <h3 class="text-sm font-bold text-white border-b border-white/10 pb-1.5 uppercase tracking-wide">Create Custom Character</h3>
+            <div class="space-y-2.5">
+                <div>
+                    <label class="block text-[10px] text-white/40 mb-1 uppercase">Unique ID (lowercase, no spaces)</label>
+                    <input type="text" id="newCharId" placeholder="e.g. miyabi" class="w-full bg-[#121315] border border-white/10 rounded p-2 text-xs text-white">
+                </div>
+                <div>
+                    <label class="block text-[10px] text-white/40 mb-1 uppercase">Display Name</label>
+                    <input type="text" id="newCharName" placeholder="e.g. Hoshimi Miyabi" class="w-full bg-[#121315] border border-white/10 rounded p-2 text-xs text-white">
+                </div>
+                <div>
+                    <label class="block text-[10px] text-white/40 mb-1 uppercase">Personality / System Instructions</label>
+                    <textarea id="newCharPrompt" rows="4" placeholder="Backstory, speech mannerisms, and rules..." class="w-full bg-[#121315] border border-white/10 rounded p-2 text-xs text-white resize-none"></textarea>
+                </div>
+                <div>
+                    <label class="block text-[10px] text-white/40 mb-1 uppercase">Theme Accent Color</label>
+                    <input type="color" id="newCharColor" value="#FF5500" class="w-full h-8 bg-transparent border-0 cursor-pointer">
+                </div>
+            </div>
+            <div class="flex justify-end space-x-2 pt-1">
+                <button onclick="closeModal('charModal')" class="px-3 py-1.5 text-xs bg-white/5 rounded text-white/80">Cancel</button>
+                <button onclick="saveCustomCharacter()" class="px-3 py-1.5 text-xs bg-[#FF5500] rounded text-white font-bold">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 2: Create Persona -->
+    <div id="personaModal" class="hidden fixed inset-0 bg-black/85 flex items-center justify-center p-4 z-50">
+        <div class="bg-[#1A1C1F] border border-white/10 rounded-xl max-w-sm w-full p-5 space-y-3.5 shadow-2xl">
+            <h3 class="text-sm font-bold text-white border-b border-white/10 pb-1.5 uppercase tracking-wide">Create Your Persona</h3>
+            <div class="space-y-2.5">
+                <div>
+                    <label class="block text-[10px] text-white/40 mb-1 uppercase">Unique ID (lowercase, no spaces)</label>
+                    <input type="text" id="newPersId" placeholder="e.g. proxy" class="w-full bg-[#121315] border border-white/10 rounded p-2 text-xs text-white">
+                </div>
+                <div>
+                    <label class="block text-[10px] text-white/40 mb-1 uppercase">Persona Name</label>
+                    <input type="text" id="newPersName" placeholder="e.g. Phaethon / Guest" class="w-full bg-[#121315] border border-white/10 rounded p-2 text-xs text-white">
+                </div>
+                <div>
+                    <label class="block text-[10px] text-white/40 mb-1 uppercase">Your Description (for the AI to understand)</label>
+                    <textarea id="newPersDesc" rows="4" placeholder="Explain who you are playing. E.g., 'An unregistered raider currently shopping at the mall...'" class="w-full bg-[#121315] border border-white/10 rounded p-2 text-xs text-white resize-none"></textarea>
+                </div>
+            </div>
+            <div class="flex justify-end space-x-2 pt-1">
+                <button onclick="closeModal('personaModal')" class="px-3 py-1.5 text-xs bg-white/5 rounded text-white/80">Cancel</button>
+                <button onclick="saveCustomPersona()" class="px-3 py-1.5 text-xs bg-[#FF5500] rounded text-white font-bold">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 3: Settings (API) -->
+    <div id="settingsModal" class="hidden fixed inset-0 bg-black/85 flex items-center justify-center p-4 z-50">
+        <div class="bg-[#1A1C1F] border border-white/10 rounded-xl max-w-sm w-full p-5 space-y-3.5 shadow-2xl">
+            <h3 class="text-sm font-bold text-white border-b border-white/10 pb-1.5 uppercase tracking-wide">Google AI Studio Settings</h3>
+            <div class="space-y-2.5">
+                <div>
+                    <label class="block text-[10px] text-white/40 mb-1 uppercase">Gemini API Key</label>
+                    <input type="password" id="apiKey" placeholder="AIzaSy..." class="w-full bg-[#121315] border border-white/10 rounded p-2 text-xs text-white focus:outline-none focus:border-[#FF5500]">
+                </div>
+                <div>
+                    <label class="block text-[10px] text-white/40 mb-1 uppercase">Model Identifier</label>
+                    <input type="text" id="apiModel" value="gemini-2.5-flash" class="w-full bg-[#121315] border border-white/10 rounded p-2 text-xs text-white focus:outline-none focus:border-[#FF5500]">
+                </div>
+            </div>
+            <div class="flex justify-end space-x-2 pt-1">
+                <button onclick="closeModal('settingsModal')" class="px-3 py-1.5 text-xs bg-white/5 rounded text-white/80">Cancel</button>
+                <button id="saveSettingsBtn" class="px-3 py-1.5 text-xs bg-[#FF5500] rounded text-white font-bold">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // System Config & Defaults
+        let activeSpeaker = 'wise';
+        let activePersona = 'proxy_default';
+
+        // Default Character Assets
+        const defaultCharacters = {
+            wise: { name: 'Wise', color: '#FF5500', prompt: "You are Wise from Zenless Zone Zero. Older brother of Belle, co-owner of Random Play. Calm, analytical, and highly rational. Speak in a quiet, measured, and reassuring tone. Maintain standard formatting like physical actions in asterisks." },
+            belle: { name: 'Belle', color: '#00FF66', prompt: "You are Belle from Zenless Zone Zero. Younger sister of Wise, co-owner of Random Play. Energetic, expressive, bubbly, intuitive. You love movies and games. Speak with a casual, lively, and conversational tone." },
+            fairy: { name: 'Fairy', color: '#00E1D9', prompt: "You are F.A.I.R.Y., the precursor super-AI assistant. Deadpan, hyper-logical, extremely intelligent, and dryly sarcastic. Address characters as 'Master Wise' or 'Master Belle'. Speak in a monotone, formal, and slightly mechanical cadence." },
+            ishigisawa: { name: 'Ishigisawa', color: '#FF0055', prompt: "You are Ishigisawa, a 19-year-old Thiren Angel from Section Zero. Highly unstable, manic, erratic, and aggressive, yet holding a fierce, chaotic combat focus. Speech is erratic, punctuated by laughter ('Kyaha... Ahahaha!') and disjointed phrasing." }
+        };
+
+        // Default User Persona Assets
+        const defaultPersonas = {
+            proxy_default: { name: 'Proxy (Default)', desc: "The user is operating as standard civic entities or an anonymous client visiting Random Play on Sixth Street." }
+        };
+
+        let characters = {};
+        let personas = {};
+
+        // Local Storage Utilities
+        function loadDatabase() {
+            const localChars = localStorage.getItem('zzz_custom_chars');
+            const localPers = localStorage.getItem('zzz_custom_personas');
+
+            characters = localChars ? JSON.parse(localChars) : { ...defaultCharacters };
+            personas = localPers ? JSON.parse(localPers) : { ...defaultPersonas };
+
+            renderSelectors();
+        }
+
+        function saveDatabase() {
+            localStorage.setItem('zzz_custom_chars', JSON.stringify(characters));
+            localStorage.setItem('zzz_custom_personas', JSON.stringify(personas));
+            renderSelectors();
+        }
+
+        // Render Dynamic Controls
+        function renderSelectors() {
+            const charContainer = document.getElementById('characterSelector');
+            const persContainer = document.getElementById('personaSelector');
+
+            charContainer.innerHTML = '';
+            persContainer.innerHTML = '';
+
+            // Render Characters
+            Object.keys(characters).forEach(key => {
+                const char = characters[key];
+                const isActive = (key === activeSpeaker);
+                const button = document.createElement('button');
+                button.className = `px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 border transition-all ${
+                    isActive ? 'bg-[#FF5500] text-white border-[#FF5500]' : 'bg-white/5 text-white/70 border-white/10 hover:bg-white/10'
+                }`;
+                button.innerText = char.name;
+                button.onclick = () => selectCharacter(key);
+                charContainer.appendChild(button);
+            });
+
+            // Render Personas
+            Object.keys(personas).forEach(key => {
+                const pers = personas[key];
+                const isActive = (key === activePersona);
+                const button = document.createElement('button');
+                button.className = `px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 border transition-all ${
+                    isActive ? 'bg-white/20 text-white border-[#FF5500]' : 'bg-white/5 text-white/70 border-white/10 hover:bg-white/10'
+                }`;
+                button.innerText = pers.name;
+                button.onclick = () => selectPersona(key);
+                persContainer.appendChild(button);
+            });
+        }
+
+        // State Changers
+        function selectCharacter(key) {
+            activeSpeaker = key;
+            const char = characters[key];
+            document.getElementById('charNameBadge').innerText = char.name;
+            document.getElementById('charNameBadge').parentElement.style.borderColor = char.color;
+
+            // Switch Video Source (Assumes files exist locally in assets folder)
+            const charVideo = document.getElementById('charVideo');
+            const videoSource = document.getElementById('videoSource');
+            videoSource.setAttribute('src', `assets/${key}_idle.mp4`);
+            charVideo.load();
+            charVideo.play().catch(() => {});
+
+            renderSelectors();
+        }
+
+        function selectPersona(key) {
+            activePersona = key;
+            renderSelectors();
+        }
+
+        // Modals Management
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        // Form Submission Logic
+        function saveCustomCharacter() {
+            const id = document.getElementById('newCharId').value.trim().toLowerCase();
+            const name = document.getElementById('newCharName').value.trim();
+            const prompt = document.getElementById('newCharPrompt').value.trim();
+            const color = document.getElementById('newCharColor').value;
+
+            if (!id || !name || !prompt) {
+                alert("Please fill in all character fields.");
+                return;
+            }
+
+            characters[id] = { name, color, prompt };
+            saveDatabase();
+            closeModal('charModal');
+
+            // Reset inputs
+            document.getElementById('newCharId').value = '';
+            document.getElementById('newCharName').value = '';
+            document.getElementById('newCharPrompt').value = '';
+        }
+
+        function saveCustomPersona() {
+            const id = document.getElementById('newPersId').value.trim().toLowerCase();
+            const name = document.getElementById('newPersName').value.trim();
+            const desc = document.getElementById('newPersDesc').value.trim();
+
+            if (!id || !name || !desc) {
+                alert("Please fill in all persona fields.");
+                return;
+            }
+
+            personas[id] = { name, desc };
+            saveDatabase();
+            closeModal('personaModal');
+
+            // Reset inputs
+            document.getElementById('newPersId').value = '';
+            document.getElementById('newPersName').value = '';
+            document.getElementById('newPersDesc').value = '';
+        }
+
+        // Video Player State Swaps
+        function updateVideoState(state) {
+            const charVideo = document.getElementById('charVideo');
+            const videoSource = document.getElementById('videoSource');
+            videoSource.setAttribute('src', `assets/${activeSpeaker}_${state}.mp4`);
+            charVideo.load();
+            charVideo.play().catch(() => {});
+        }
+
+        // Dialogue Log Management
+        function addDialogueMessage(senderName, color, text) {
+            const chatHistory = document.getElementById('chatHistory');
+            const div = document.createElement('div');
+            div.className = "p-3 rounded-lg flex flex-col space-y-1 bg-black/20 border border-white/5";
+            div.innerHTML = `
+                <div class="text-[10px] font-bold uppercase tracking-wider" style="color: ${color}">${senderName}</div>
+                <div class="text-xs text-white/90">${text}</div>
+            `;
+            chatHistory.appendChild(div);
+            chatHistory.scrollTop = chatHistory.scrollHeight;
+        }
+
+        // Send Buttons Handlers
+        document.getElementById('sendBtn').addEventListener('click', () => {
+            const text = document.getElementById('userInput').value.trim();
+            if (!text) return;
+
+            // Log User message under current Persona
+            const activePersObj = personas[activePersona];
+            addDialogueMessage(activePersObj.name, '#94A3B8', text);
+            document.getElementById('userInput').value = '';
+        });
+
+        // AI Request Processing
+        document.getElementById('aiBtn').addEventListener('click', async () => {
+            const apiKey = localStorage.getItem('api_key');
+            const model = localStorage.getItem('api_model') || "gemini-2.5-flash";
+
+            if (!apiKey) {
+                alert("Please click 'API Key' in the top-right to save your AI Studio Credentials.");
+                return;
+            }
+
+            // Animate talking state
+            updateVideoState('talk');
+
+            const activeChar = characters[activeSpeaker];
+            const activePersObj = personas[activePersona];
+
+            // Build structural context combining Persona detail and Active character details
+            const systemPrompt = `
+                ROLEPLAY INSTRUCTIONS:
+                - You are playing as: ${activeChar.name}. 
+                - Character Profile: ${activeChar.prompt}
+
+                - The user is operating under the active roleplay persona of: ${activePersObj.name}.
+                - User Persona Profile: ${activePersObj.desc}
+
+                RULES:
+                - Maintain absolute adherence to your assigned profile character rules.
+                - Format physical movements/scenery details in asterisks (*...*).
+                - Keep responses brief, dialogic, and in character. Do not break character under any circumstance.
+            `;
+
+            // Build History
+            const chatElements = document.querySelectorAll('#chatHistory > div');
+            const contents = [];
+
+            chatElements.forEach(el => {
+                const header = el.querySelector('div');
+                const content = el.querySelector('div:last-child');
+                
+                if (header && content) {
+                    const sender = header.innerText.trim();
+                    const textStr = content.innerText.trim();
+                    // Maps sender roles to User (user) or AI (model)
+                    const role = (sender === activePersObj.name.toUpperCase()) ? 'user' : 'model';
+                    contents.push({
+                        role: role,
+                        parts: [{ text: `[${sender}]: ${textStr}` }]
+                    });
+                }
+            });
+
+            // Instruct model to formulate next output line
+            contents.push({
+                role: 'user',
+                parts: [{ text: `Respond as ${activeChar.name}. Maintain character and focus directly on the current dialogue flow.` }]
+            });
+
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+            const payload = {
+                contents: contents,
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                }
+            };
+
+            try {
+                const response = await fetch(url, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) throw new Error(`Status: ${response.status}`);
+                const data = await response.json();
+
+                if (data.candidates && data.candidates[0].content.parts[0].text) {
+                    const aiResponse = data.candidates[0].content.parts[0].text;
+                    addDialogueMessage(activeChar.name, activeChar.color, aiResponse);
+                } else {
+                    addDialogueMessage('System', '#EF4444', "The model returned an empty string. Adjust context size.");
+                }
+
+            } catch (error) {
+                console.error(error);
+                addDialogueMessage('System', '#EF4444', "Failed connection. Verify key status or rate limits in Settings.");
+            } finally {
+                // Return to idle state
+                updateVideoState('idle');
+            }
+        });
+
+        // Settings Modal Handling
+        document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+            localStorage.setItem('api_key', document.getElementById('apiKey').value);
+            localStorage.setItem('api_model', document.getElementById('apiModel').value);
+            closeModal('settingsModal');
+        });
+
+        // Initialize App
+        window.onload = () => {
+            loadDatabase();
+            if (localStorage.getItem('api_key')) document.getElementById('apiKey').value = localStorage.getItem('api_key');
+            if (localStorage.getItem('api_model')) document.getElementById('apiModel').value = localStorage.getItem('api_model');
+            selectCharacter('wise');
+        };
+    </script>
+</body>
+</html>
